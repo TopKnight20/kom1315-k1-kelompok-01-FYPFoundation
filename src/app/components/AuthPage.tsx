@@ -56,7 +56,6 @@ export function AuthPage() {
   
   useEffect(() => {
     clearAuthError();
-    setMessage(null);
   }, [clearAuthError, mode]);
 
   function setAuthMode(nextMode: AuthMode) {
@@ -86,8 +85,8 @@ export function AuthPage() {
         await signIn(email, password);
       } else {
         await signUp(email, password, fullName);
-        setMessage('Account created. Check your email if confirmation is enabled, then sign in.');
         setAuthMode('login');
+        setMessage('Akun berhasil dibuat. Silakan periksa email Anda untuk melakukan verifikasi sebelum login.');
       }
     } finally {
       setIsSubmitting(false);

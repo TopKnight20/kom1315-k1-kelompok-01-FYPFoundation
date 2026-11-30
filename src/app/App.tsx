@@ -12,6 +12,7 @@ import { GlobalStateProvider } from './context/GlobalState';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AuthPage } from './components/AuthPage';
+import { MFAAuth } from './components/MFAAuth';
 import { StudentDashboard } from './components/StudentDashboard';
 import { TutorDashboard } from './components/TutorDashboard';
 import tamaImage from '../img/Tutor/tama.jpeg';
@@ -156,7 +157,7 @@ export default function App() {
 }
 
 function AppContent() {
-  const { session, role, isAuthLoading } = useAuth();
+  const { session, role, isAuthLoading, isMFAVerified } = useAuth();
   const [route, setRoute] = useState(getCurrentRoute);
   const [tutorTopEmblaRef, tutorTopEmblaApi] = useEmblaCarousel({
     align: 'start',
@@ -223,6 +224,10 @@ function AppContent() {
     );
   }
 
+  if (session && !isMFAVerified) {
+    return <MFAAuth key={session.user.id} />;
+  }
+  
   if (session && role === 'admin') {
     return <AdminDashboard />;
   }

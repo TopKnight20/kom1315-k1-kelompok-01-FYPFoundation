@@ -138,11 +138,28 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authError } =
       await supabase.auth.getUser(token);
 
-    if (authError || !user) {
-      return jsonResponse({ error: 'Invalid session' }, 401);
-    }
+if (authError || !user) {
+  return jsonResponse({ error: 'Invalid session' }, 401);
+}
 
-    const body = await req.json();
+try {
+  const payload = token.split('.')[1]
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+
+  const claims = JSON.parse(atob(payload));
+
+  if (claims.aal !== 'aal2') {
+    return jsonResponse(
+      { error: 'MFA verification required' },
+      403
+    );
+  }
+} catch {
+  return jsonResponse({ error: 'Invalid token' }, 401);
+}
+
+const body = await req.json();
 
     if (body.action === 'encrypt') {
       if (

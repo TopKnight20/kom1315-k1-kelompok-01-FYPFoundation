@@ -1,8 +1,18 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 
 export type UserRole = 'student' | 'tutor' | 'admin';
+
 const DEFAULT_SIGNUP_ROLE: Exclude<UserRole, 'admin'> = 'student';
 
 interface AuthContextValue {
@@ -10,24 +20,29 @@ interface AuthContextValue {
   user: User | null;
   role: UserRole | null;
   isAuthLoading: boolean;
+  isMFAVerified: boolean;
   authError: string | null;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
-  signUp: (email: string, password: string, fullName: string) => Promise<void>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string
+  ) => Promise<void>;
   signOut: () => Promise<void>;
   clearAuthError: () => void;
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-const AUTH_CACHE_KEY = 'fyp-auth-snapshot';
-
-interface AuthSnapshot {
-  session: Session | null;
-  role: UserRole | null;
-}
+const AuthContext = createContext<AuthContextValue | undefined>(
+  undefined
+);
 
 function normalizeRole(role: unknown): UserRole | null {
-  if (role === 'student' || role === 'tutor' || role === 'admin') {
+  if (
+    role === 'student' ||
+    role === 'tutor' ||
+    role === 'admin'
+  ) {
     return role;
   }
 
@@ -38,52 +53,29 @@ function getRedirectUrl() {
   return `${window.location.origin}${import.meta.env.BASE_URL}`;
 }
 
-function readCachedAuthSnapshot(): AuthSnapshot | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
+// NEW: Check MFA level locally without extra API requests
+function hasVerifiedMFA(session: Session | null): boolean {
+  if (!session) return false;
 
   try {
-    const raw = window.localStorage.getItem(AUTH_CACHE_KEY);
-    if (!raw) {
-      return null;
-    }
+    const payload = session.access_token.split('.')[1];
 
-    const parsed = JSON.parse(raw) as AuthSnapshot;
-    return {
-      session: parsed.session ?? null,
-      role: normalizeRole(parsed.role),
-    };
+    const base64 = payload
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+
+    const decoded = JSON.parse(atob(base64));
+
+    return decoded.aal === 'aal2';
   } catch {
-    return null;
+    return false;
   }
 }
 
-function writeCachedAuthSnapshot(snapshot: AuthSnapshot) {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(snapshot));
-  } catch {
-    // Ignore storage failures.
-  }
-}
-
-function clearCachedAuthSnapshot() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    window.localStorage.removeItem(AUTH_CACHE_KEY);
-  } catch {
-    // Ignore storage failures.
-  }
-}
-
-async function getRoleForUser(user: User | null): Promise<UserRole | null> {
+// Existing role retrieval
+async function getRoleForUser(
+  user: User | null
+): Promise<UserRole | null> {
   if (!user) {
     return null;
   }
@@ -96,6 +88,7 @@ async function getRoleForUser(user: User | null): Promise<UserRole | null> {
 
   if (!error) {
     const roleFromProfile = normalizeRole(data?.role);
+
     if (roleFromProfile) {
       return roleFromProfile;
     }
@@ -104,90 +97,146 @@ async function getRoleForUser(user: User | null): Promise<UserRole | null> {
   return normalizeRole(user.user_metadata?.role) ?? 'student';
 }
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const cachedSnapshot = readCachedAuthSnapshot();
-  const [session, setSession] = useState<Session | null>(cachedSnapshot?.session ?? null);
-  const [role, setRole] = useState<UserRole | null>(cachedSnapshot?.role ?? null);
-  const [isAuthLoading, setIsAuthLoading] = useState(cachedSnapshot ? false : true);
+export function AuthProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  // NEW: MFA verification state derived from the session
+  const isMFAVerified = hasVerifiedMFA(session);
 
   useEffect(() => {
     let active = true;
+    let revision = 0;
 
-    async function loadSession() {
-      const { data, error } = await supabase.auth.getSession();
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-      if (!active) {
-        return;
-      }
+    let verifiedUserId: string | null = null;
 
-      if (error) {
-        setAuthError(error.message);
-      }
-
-      const nextSession = data.session;
-      const nextRole = await getRoleForUser(nextSession?.user ?? null);
-      setSession(nextSession);
-      setRole(nextRole);
-      writeCachedAuthSnapshot({
-        session: nextSession,
-        role: nextRole,
-      });
-      setIsAuthLoading(false);
+    // Remove the old custom authentication cache
+    try {
+      window.localStorage.removeItem('fyp-auth-snapshot');
+    } catch {
+      // Ignore storage failures
     }
 
-    loadSession();
+    const { data } = supabase.auth.onAuthStateChange(
+      (event, nextSession) => {
+        if (!active) return;
 
-    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
-        return;
-      }
+        setSession(nextSession);
 
-      if (event === 'SIGNED_OUT') {
-        setSession(null);
+        // Logged out
+        if (!nextSession) {
+          revision++;
+          clearTimeout(timer);
+
+          verifiedUserId = null;
+
+          setRole(null);
+          setIsAuthLoading(false);
+          return;
+        }
+
+        // Logged in but MFA has not been verified
+        if (!hasVerifiedMFA(nextSession)) {
+          revision++;
+          clearTimeout(timer);
+
+          verifiedUserId = null;
+
+          setRole(null);
+          setIsAuthLoading(false);
+          return;
+        }
+
+        // Preserve the existing dashboard during token refresh
+        // or repeated auth events for the same verified user
+        if (verifiedUserId === nextSession.user.id) {
+          return;
+        }
+
+        // MFA verified: retrieve the existing user role
+        const currentRevision = ++revision;
+
+        clearTimeout(timer);
+
         setRole(null);
-        clearCachedAuthSnapshot();
-        setIsAuthLoading(false);
-        return;
-      }
+        setIsAuthLoading(true);
 
-      setSession(nextSession);
-      if (!nextSession) {
-        setRole(null);
-        clearCachedAuthSnapshot();
-        setIsAuthLoading(false);
-        return;
-      }
+        // Run database requests outside the auth callback
+        timer = setTimeout(async () => {
+          try {
+            const nextRole = await getRoleForUser(
+              nextSession.user
+            );
 
-      getRoleForUser(nextSession?.user ?? null)
-        .then((nextRole) => {
-          setRole(nextRole);
-          writeCachedAuthSnapshot({
-            session: nextSession,
-            role: nextRole,
-          });
-        })
-        .finally(() => setIsAuthLoading(false));
-    });
+            if (!active || currentRevision !== revision) {
+              return;
+            }
+
+            verifiedUserId = nextSession.user.id;
+
+            setRole(nextRole);
+            setAuthError(null);
+          } catch (err) {
+            if (!active || currentRevision !== revision) {
+              return;
+            }
+
+            setRole(null);
+
+            setAuthError(
+              err instanceof Error
+                ? err.message
+                : 'Gagal memuat data pengguna.'
+            );
+          } finally {
+            if (active && currentRevision === revision) {
+              setIsAuthLoading(false);
+            }
+          }
+        }, 0);
+      }
+    );
 
     return () => {
       active = false;
+      revision++;
+
+      clearTimeout(timer);
       data.subscription.unsubscribe();
     };
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    setAuthError(null);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  // Existing email/password login
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      setAuthError(null);
 
-    if (error) {
-      setAuthError(error.message);
-      throw error;
-    }
-  }, []);
+      const { error } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
 
+      if (error) {
+        setAuthError(error.message);
+        throw error;
+      }
+    },
+    []
+  );
+
+  // Existing Google login
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -201,12 +250,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Existing registration
   const signUp = useCallback(
-    async (email: string, password: string, fullName: string) => {
+    async (
+      email: string,
+      password: string,
+      fullName: string
+    ) => {
       setAuthError(null);
 
       const cleanedEmail = email.trim();
       const cleanedFullName = fullName.trim();
+
       const { error } = await supabase.auth.signUp({
         email: cleanedEmail,
         password,
@@ -225,11 +280,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw error;
       }
     },
-    [],
+    []
   );
 
+  // Existing logout
   const signOut = useCallback(async () => {
     setAuthError(null);
+
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -238,7 +295,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const clearAuthError = useCallback(() => setAuthError(null), []);
+  const clearAuthError = useCallback(
+    () => setAuthError(null),
+    []
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -246,6 +306,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: session?.user ?? null,
       role,
       isAuthLoading,
+      isMFAVerified,
       authError,
       signIn,
       signInWithGoogle,
@@ -253,16 +314,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut,
       clearAuthError,
     }),
-    [authError, clearAuthError, isAuthLoading, role, session, signIn, signInWithGoogle, signOut, signUp],
+    [
+      authError,
+      clearAuthError,
+      isAuthLoading,
+      isMFAVerified,
+      role,
+      session,
+      signIn,
+      signInWithGoogle,
+      signUp,
+      signOut,
+    ]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
+
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error(
+      'useAuth must be used within AuthProvider'
+    );
   }
 
   return context;
