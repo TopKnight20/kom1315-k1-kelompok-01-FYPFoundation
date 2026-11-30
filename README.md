@@ -1,13 +1,13 @@
-# 🎓 FYP Foundation — Platform Tutoring Peer-to-Peer
+# FYP Foundation — Platform Tutoring Peer-to-Peer
 
 > Aplikasi web platform tutoring peer-to-peer untuk mahasiswa, dibangun dengan React + Vite + Supabase.
 
 <!-- TODO: Ganti dengan nama mata kuliah dan semester yang benar -->
-**Mata Kuliah:** _[Nama Mata Kuliah]_ — Semester _[Ganjil/Genap 2026/2027]_
+**Mata Kuliah:** Keamanan Informasi
 
 ---
 
-## 📋 Daftar Isi
+## Daftar Isi
 
 - [Deskripsi Projek](#-deskripsi-projek)
 - [Fitur Utama](#-fitur-utama)
@@ -24,7 +24,7 @@
 
 ---
 
-## 📖 Deskripsi Projek
+## Deskripsi Projek
 
 **FYP Foundation** adalah platform tutoring berbasis web yang menghubungkan tutor dan siswa melalui sistem matchmaking lobby. Siswa dapat mencari jadwal tutor yang tersedia, membuat atau bergabung ke lobby kelas, dan melakukan pembayaran secara bagi rata. Admin dapat mengelola seluruh pengguna, mata kuliah, slot jadwal, dan laporan keuangan.
 
@@ -36,7 +36,7 @@ Aplikasi ini mengimplementasikan **keamanan berlapis** melalui:
 
 ---
 
-## ✨ Fitur Utama
+## Fitur Utama
 
 | Role | Fitur |
 |------|-------|
@@ -55,7 +55,7 @@ Aplikasi ini mengimplementasikan **keamanan berlapis** melalui:
 
 ---
 
-## 🛠 Tech Stack
+## Tech Stack
 
 | Layer | Teknologi |
 |-------|-----------|
@@ -68,7 +68,7 @@ Aplikasi ini mengimplementasikan **keamanan berlapis** melalui:
 
 ---
 
-## 📁 Struktur Folder
+## Struktur Folder
 
 ```
 FYP-Security-Module/
@@ -127,7 +127,7 @@ FYP-Security-Module/
 
 ---
 
-## 📦 Prasyarat
+## Prasyarat
 
 Pastikan sudah terinstal di komputer Anda:
 
@@ -139,7 +139,7 @@ Pastikan sudah terinstal di komputer Anda:
 
 ---
 
-## 🚀 Instalasi & Menjalankan
+## Instalasi & Menjalankan
 
 ### 1. Clone Repository
 
@@ -188,7 +188,7 @@ npm run preview    # Preview hasil build
 
 ---
 
-## 🔐 Konfigurasi Environment
+## Konfigurasi Environment
 
 | Variable | Deskripsi | Contoh |
 |----------|-----------|--------|
@@ -199,7 +199,7 @@ File `.env.local` sudah ditambahkan ke `.gitignore` sehingga **tidak akan ter-co
 
 ---
 
-## 👤 Akun Demo
+## Akun Demo
 
 Untuk mencoba aplikasi, gunakan akun-akun berikut yang sudah terdaftar di database:
 
@@ -227,7 +227,7 @@ Untuk mencoba aplikasi, gunakan akun-akun berikut yang sudah terdaftar di databa
 
 ---
 
-## 🗄 Database
+## Database
 
 ### Arsitektur
 
@@ -273,7 +273,7 @@ Jika ingin membuat instance Supabase baru:
 
 ---
 
-## 🌐 Deployment
+## Deployment
 
 Aplikasi di-deploy menggunakan **Vercel**:
 
@@ -286,26 +286,12 @@ Konfigurasi Vercel sudah tersedia di `vercel.json` (SPA rewrite ke `index.html`)
 
 ---
 
-## 👥 Anggota Kelompok
-
-<!-- TODO: Lengkapi dengan data anggota kelompok -->
+## Anggota Kelompok
 
 | No | Nama | NIM | Role / Kontribusi |
 |----|------|-----|-------------------|
-| 1 | _[Nama Lengkap]_ | _[NIM]_ | _[Kontribusi]_ |
-| 2 | _[Nama Lengkap]_ | _[NIM]_ | _[Kontribusi]_ |
-| 3 | _[Nama Lengkap]_ | _[NIM]_ | _[Kontribusi]_ |
-| 4 | _[Nama Lengkap]_ | _[NIM]_ | _[Kontribusi]_ |
-| 5 | _[Nama Lengkap]_ | _[NIM]_ | _[Kontribusi]_ |
-
----
-
-## 📄 Lisensi
-
-Projek ini dibuat untuk keperluan akademik.
-
----
-
-<p align="center">
-  <b>FYP Foundation</b> — Belajar Bersama, Raih Prestasi 🚀
-</p>
+| 1 | Nailah Adianti Hermawan | M0403241164 | _[Kontribusi]_ |
+| 2 | Aaliyah Nofarizki | M0403241011 | _[Kontribusi]_ |
+| 3 | Raihan Fikri Ramadhan | M0403241036 | _[Kontribusi]_ |
+| 4 | Muhammad Irfan Daniswara | M0403241091 | _[Kontribusi]_ |
+| 5 | Melandri Rasya Arindhi | M0403241084 | _[Kontribusi]_ |
