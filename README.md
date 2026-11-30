@@ -218,8 +218,9 @@ Untuk mencoba aplikasi, gunakan akun-akun berikut yang sudah terdaftar di databa
 ### Siswa
 | Email |
 |-------|
-| `topknight20@gmail.com` |
-| `raihan20fikri@apps.ipb.ac.id` |
+| `siswa1@gmail.com` |
+| `siswa2@gmail.com` |
+| `siswa3@gmail.com` |
 
 > **Catatan:** Login menggunakan **Google OAuth**. Pastikan email di atas sudah ditambahkan sebagai Test User di Google Cloud Console OAuth consent screen, atau ubah status OAuth ke Production.
 
