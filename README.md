@@ -287,10 +287,10 @@ Konfigurasi Vercel sudah tersedia di `vercel.json` (SPA rewrite ke `index.html`)
 
 ## Anggota Kelompok
 
-| No | Nama | NIM | Role / Kontribusi |
+| No | Nama | NIM | Kontribusi |
 |----|------|-----|-------------------|
-| 1 | Nailah Adianti Hermawan | M0403241164 | _[Kontribusi]_ |
-| 2 | Aaliyah Nofarizki | M0403241011 | _[Kontribusi]_ |
-| 3 | Raihan Fikri Ramadhan | M0403241036 | _[Kontribusi]_ |
-| 4 | Muhammad Irfan Daniswara | M0403241091 | _[Kontribusi]_ |
-| 5 | Melandri Rasya Arindhi | M0403241084 | _[Kontribusi]_ |
+| 1 | Aaliyah Nofarizki | M0403241011 | Bertanggung jawab pada bagian Accounting |
+| 2 | Raihan Fikri Ramadhan | M0403241036 | Bertanggung jawab pada bagian pengujian, analisis kerja dan repository |
+| 3 | Melandri Rasya Arindhi | M0403241084 | Bertanggung jawab pada bagian kriptografi dan key management |
+| 4 | Muhammad Irfan Daniswara | M0403241091 | Bertanggung jawab pada bagian Authentication |
+| 5 | Nailah Adianti Hermawan | M0403241164 | Bertanggung jawab pada bagian Authorization |
