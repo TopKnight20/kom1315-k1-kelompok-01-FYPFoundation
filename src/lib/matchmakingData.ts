@@ -856,6 +856,17 @@ export async function kickMatchmakingLobbyMember(lobbyId: string, studentId: str
 }
 
 export async function payLobbyShare(lobbyId: string) {
+  // First try the atomic SECURITY DEFINER database function
+  const { error: rpcError } = await supabase.rpc('pay_lobby_share_fixed', {
+    p_lobby_id: lobbyId,
+  });
+
+  if (!rpcError) {
+    return;
+  }
+
+  console.warn('pay_lobby_share_fixed RPC failed, falling back to direct upsert:', rpcError);
+
   const { data: authData, error: authError } = await supabase.auth.getUser();
   throwIfError(authError);
   const currentUserId = authData.user?.id;

@@ -387,6 +387,17 @@ export async function deleteTutorProfile(id: string) {
 }
 
 export async function deleteUserAccount(id: string) {
+  // First attempt atomic deletion using the secure database RPC function
+  const { error: rpcError } = await supabase.rpc('admin_delete_user', {
+    target_user_id: id,
+  });
+
+  if (!rpcError) {
+    return;
+  }
+
+  console.warn('admin_delete_user RPC failed, falling back to manual cascade deletion:', rpcError);
+
   const { data: tutorProfiles, error: tutorProfilesError } = await supabase
     .from('tutor_profiles')
     .select('id')
@@ -418,14 +429,16 @@ export async function deleteUserAccount(id: string) {
     }
   }
 
-  const { data: tutorLobbies, error: tutorLobbiesError } = await supabase
-    .from('matchmaking_lobbies')
-    .select('id')
-    .eq('tutor_user_id', id);
-  throwIfError(tutorLobbiesError);
-  for (const row of tutorLobbies ?? []) {
-    if (row?.id) {
-      lobbyIds.add(row.id);
+  if (tutorProfileIds.length > 0) {
+    const { data: tutorLobbies, error: tutorLobbiesError } = await supabase
+      .from('matchmaking_lobbies')
+      .select('id')
+      .in('tutor_profile_id', tutorProfileIds);
+    throwIfError(tutorLobbiesError);
+    for (const row of tutorLobbies ?? []) {
+      if (row?.id) {
+        lobbyIds.add(row.id);
+      }
     }
   }
 
@@ -476,7 +489,9 @@ export async function deleteUserAccount(id: string) {
   throwIfError(studentLobbyMembershipError);
 
   const { error: bookingsError } = await supabase.from('bookings').delete().eq('student_id', id);
-  throwIfError(bookingsError);
+  if (!isMissingLeanMvpDependency(bookingsError)) {
+    throwIfError(bookingsError);
+  }
 
   const { error: reportsError } = await supabase.from('reports').delete().eq('admin_id', id);
   throwIfError(reportsError);
@@ -496,6 +511,13 @@ export async function deleteUserAccount(id: string) {
       .in('id', tutorProfileIds);
     throwIfError(tutorDeleteError);
   }
+
+  // Delete student_profiles and admin_profiles before profiles due to FK constraints
+  const { error: studentProfileError } = await supabase.from('student_profiles').delete().eq('user_id', id);
+  if (studentProfileError) console.warn('Could not delete student_profile:', studentProfileError);
+
+  const { error: adminProfileError } = await supabase.from('admin_profiles').delete().eq('user_id', id);
+  if (adminProfileError) console.warn('Could not delete admin_profile:', adminProfileError);
 
   const { error: profileError } = await supabase.from('profiles').delete().eq('id', id);
   throwIfError(profileError);
