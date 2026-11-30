@@ -1559,7 +1559,9 @@ function UsersPanel({
     </section>
   );
 }
+//Accounting - Payment and Revenue Reports
 
+//Mengatur periode laporan keuangan harian, mingguan, dan bulanan.
 type ReportPeriod = 'day' | 'week' | 'month';
 
 function getPeriodKey(date: Date, period: ReportPeriod) {
@@ -1593,6 +1595,7 @@ function ReportsPanel({ paidPayments, reports, allPayments }: { paidPayments: Pa
   const [detailPage, setDetailPage] = useState(1);
   const DETAIL_PAGE_SIZE = 15;
 
+  // Mengelompokkan transaksi pembayaran lunas berdasarkan periode
   const aggregated = useMemo(() => {
     const groups = new Map<string, { label: string; sortKey: string; count: number; revenue: number }>();
     for (const payment of paidPayments) {
@@ -1612,6 +1615,7 @@ function ReportsPanel({ paidPayments, reports, allPayments }: { paidPayments: Pa
     return Array.from(groups.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   }, [paidPayments, period]);
 
+  // Menghitung total pendapatan berdasarkan mata kuliah
   const subjectBreakdown = useMemo(() => {
     const groups = new Map<string, number>();
     for (const payment of paidPayments) {
@@ -1657,6 +1661,7 @@ function ReportsPanel({ paidPayments, reports, allPayments }: { paidPayments: Pa
     return detailPayments.slice(start, start + DETAIL_PAGE_SIZE);
   }, [detailPayments, detailPage]);
 
+  // Menghitung ringkasan keuangan, termasuk total transaksi, pendapatan kotor, dana refund
   const totalClasses = paidPayments.length;
   const totalRevenue = paidPayments.reduce((sum, p) => sum + p.amount, 0);
   const avgRevenue = totalClasses > 0 ? Math.round(totalRevenue / totalClasses) : 0;
@@ -1667,6 +1672,7 @@ function ReportsPanel({ paidPayments, reports, allPayments }: { paidPayments: Pa
   const platformFee = Math.round(netGrossRevenue * 0.2);
   const tutorNetIncome = Math.round(netGrossRevenue * 0.8);
 
+  // Menyiapkan data grafik jumlah kelas berdasarkan periode.
   const barChartData = useMemo(() => ({
     labels: aggregated.map((a) => a.label),
     datasets: [
@@ -1681,6 +1687,7 @@ function ReportsPanel({ paidPayments, reports, allPayments }: { paidPayments: Pa
     ],
   }), [aggregated]);
 
+  // Menyiapkan data grafik tren pendapatan berdasarkan periode.
   const lineChartData = useMemo(() => ({
     labels: aggregated.map((a) => a.label),
     datasets: [
@@ -1697,6 +1704,7 @@ function ReportsPanel({ paidPayments, reports, allPayments }: { paidPayments: Pa
     ],
   }), [aggregated]);
 
+  // Menyiapkan data grafik distribusi pendapatan per mata kuliah.
   const doughnutColors = [
     'rgba(59, 130, 246, 0.8)',
     'rgba(34, 197, 94, 0.8)',
