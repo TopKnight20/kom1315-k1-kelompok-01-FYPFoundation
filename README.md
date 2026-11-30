@@ -195,7 +195,7 @@ npm run preview    # Preview hasil build
 | `VITE_SUPABASE_URL` | URL project Supabase | `https://abcdefgh.supabase.co` |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable/anon key Supabase | `sb_publishable_...` |
 
-File `.env.local` sudah ditambahkan ke `.gitignore` sehingga **tidak akan ter-commit** ke repository.
+File `.env.local` ditambahkan ke `.gitignore` sehingga **tidak akan ter-commit** ke repository.
 
 ---
 
@@ -209,11 +209,13 @@ Untuk mencoba aplikasi, gunakan akun-akun berikut yang sudah terdaftar di databa
 | `admin1@gmail.com` | Google OAuth / Email |
 
 ### Tutor
-| Email | Mata Kuliah | Status |
-|-------|-------------|--------|
-| `tutor1@gmail.com` | Pemrograman Web | Approved |
-| `tutor2@gmail.com` | Struktur Data & Algoritma | Approved |
-| `tutor3@gmail.com` | Basis Data | Approved |
+| Email | Mata Kuliah |
+|-------|-------------|
+| `tutor1@gmail.com` | Pemrograman |
+| `tutor2@gmail.com` | Biologi Umum |
+| `tutor3@gmail.com` | Fisika Dasar |
+
+Semua akun tutor bisa mengubah mata kuliah yang diajar di menu profil
 
 ### Siswa
 | Email |
