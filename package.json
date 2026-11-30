@@ -9,6 +9,7 @@
     "dev": "vite",
     "preview": "vite preview",
     "test": "tsx tests/security-audit.ts",
+    "benchmark": "tsx tests/performance-benchmark.ts",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
   },

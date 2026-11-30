@@ -9,7 +9,10 @@ Direktori ini memuat seluruh dokumen resmi, laporan teknis, dan panduan presenta
 1. **Panduan dan Ketentuan Resmi**:
    - `2026 - Ketentuan Presentasi Akhir PBL.pdf`: Dokumen acuan resmi dari dosen pengampu mengenai alokasi waktu presentasi, susunan 13 slide, skenario live demo, dan format laporan teknis.
 
-2. **Laporan Akhir Projek**:
+2. **Dokumen Analisis Kinerja dan Pengujian Keamanan**:
+   - `ANALISIS_KINERJA_DAN_PENGUJIAN.md`: Laporan komprehensif analisis kinerja sebelum dan sesudah penerapan keamanan (tabel response time, latency, data size, CPU/RAM), serta rekapitulasi log pengujian fungsional dan keamanan (Bab 5 & Lampiran B).
+
+3. **Laporan Akhir Projek**:
    - Silakan letakkan berkas PDF laporan teknis akhir kelompok pada direktori ini (misalnya: `Laporan-Akhir-Kelompok.pdf`).
    - Sesuai ketentuan, format penulisan laporan teknis mencakup:
      - Halaman Judul dan Daftar Isi
