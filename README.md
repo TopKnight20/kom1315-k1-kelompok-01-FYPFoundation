@@ -347,3 +347,6 @@ Projek ini dikonfigurasi untuk deployment ke layanan komputasi awan Vercel:
 | 3 | Melandri Rasya Arindhi | M0403241084 | Bertanggung jawab pada bagian kriptografi dan key management |
 | 4 | Muhammad Irfan Daniswara | M0403241091 | Bertanggung jawab pada bagian Authentication |
 | 5 | Nailah Adianti Hermawan | M0403241164 | Bertanggung jawab pada bagian Authorization |
+
+## Link Presentasi
+https://www.canva.com/design/DAHcX7qVNC4/-NFRM4GsHu0zBV0pQINZQw/edit
