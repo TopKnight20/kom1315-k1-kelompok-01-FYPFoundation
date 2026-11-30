@@ -347,9 +347,3 @@ Projek ini dikonfigurasi untuk deployment ke layanan komputasi awan Vercel:
 | 3 | Melandri Rasya Arindhi | M0403241084 | Bertanggung jawab pada bagian kriptografi dan key management |
 | 4 | Muhammad Irfan Daniswara | M0403241091 | Bertanggung jawab pada bagian Authentication |
 | 5 | Nailah Adianti Hermawan | M0403241164 | Bertanggung jawab pada bagian Authorization |
-
----
-
-## Lisensi
-
-Projek perangkat lunak ini dikembangkan secara khusus untuk pemenuhan tugas akademik mata kuliah KOM1315 - Keamanan Informasi. Seluruh hak cipta mengacu pada ketentuan akademik Institut Pertanian Bogor.
