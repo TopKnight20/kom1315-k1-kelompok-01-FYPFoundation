@@ -1,19 +1,25 @@
-# Folder Dokumentasi Projek
+# Dokumentasi Resmi Projek
 
-Folder ini digunakan untuk menyimpan seluruh dokumen resmi, laporan, dan aset pendukung projek **FYP Foundation**.
-
----
-
-## File Laporan
-
-Silakan letakkan file laporan akhir PDF di folder ini dengan format nama:
-- `Laporan-Akhir-Projek.pdf` (atau format nama yang ditentukan oleh tim / dosen pembimbing).
+Direktori ini memuat seluruh dokumen resmi, laporan teknis, dan panduan presentasi projek akhir mata kuliah **KOM1315 - Keamanan Informasi**.
 
 ---
 
-## Catatan Penyerahan
+## Berkas Dokumentasi yang Tersedia
 
-Sesuai instruksi projek:
-1. Pastikan file laporan dalam format **PDF**.
-2. Jangan meng-commit file sementara atau draft laporan yang belum final.
-3. Folder `docs/` ini telah ditrack oleh git.
+1. **Panduan dan Ketentuan Resmi**:
+   - `2026 - Ketentuan Presentasi Akhir PBL.pdf`: Dokumen acuan resmi dari dosen pengampu mengenai alokasi waktu presentasi, susunan 13 slide, skenario live demo, dan format laporan teknis.
+
+2. **Laporan Akhir Projek**:
+   - Silakan letakkan berkas PDF laporan teknis akhir kelompok pada direktori ini (misalnya: `Laporan-Akhir-Kelompok.pdf`).
+   - Sesuai ketentuan, format penulisan laporan teknis mencakup:
+     - Halaman Judul dan Daftar Isi
+     - Bab 1. Pendahuluan
+     - Bab 2. Analisis Keamanan (Aset, STRIDE, CIA & AAA)
+     - Bab 3. Desain Keamanan (Data at rest, data in transit, key management, arsitektur AAA, kriptografi)
+     - Bab 4. Implementasi
+     - Bab 5. Pengujian dan Analisis (Tabel perbandingan performa, log pengujian)
+     - Bab 6. Kesimpulan dan Saran
+     - Lampiran A (Manual Penggunaan Fitur Keamanan Admin)
+     - Lampiran B (Log Pengujian)
+     - Lampiran C (Kontribusi Tiap Anggota)
+     - Lampiran D (Tautan Repository GitHub)

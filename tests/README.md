@@ -1,51 +1,67 @@
-# 🧪 Panduan Pengujian (Testing Guide)
+# Panduan Pengujian Sistem (Testing Guide)
 
-Dokumen ini menjelaskan strategi dan skenario pengujian untuk aplikasi **FYP Foundation**.
-
----
-
-## 📋 Cakupan Pengujian
-
-Aplikasi ini mencakup beberapa lapisan pengujian:
-1. **Type Checking & Build Validation** (TypeScript compiler)
-2. **Database Integrity & RLS Testing** (Security policies & RPC functions)
-3. **Manual Feature Flow Testing** (Student, Tutor, Admin flows)
+Dokumen ini menjelaskan strategi, prosedur eksekusi, dan matriks pengujian untuk modul keamanan informasi **FYP Foundation** sesuai ketentuan mata kuliah **KOM1315 - Keamanan Informasi**.
 
 ---
 
-## 1. Build & Type Checking
+## 1. Menjalankan Skrip Pengujian Otomatis
 
-Untuk memverifikasi tidak ada error sintaks, tipe data, atau missing dependency:
+Projek ini dilengkapi skrip pengujian berbasis TypeScript (`security-audit.ts`) untuk memverifikasi fungsionalitas publik, penegakan kontrol Row Level Security (RLS), pencegahan eskalasi hak akses (*privilege escalation*), serta pemanggilan RPC.
 
+Jalankan perintah berikut pada terminal:
+
+```bash
+npm test
+```
+atau:
+```bash
+npx tsx tests/security-audit.ts
+```
+
+### Log Hasil Pengujian Otomatis (Test Log):
+```text
+================================================================
+   PENGUJIAN KEAMANAN & SISTEM: FYP FOUNDATION (KOM1315)        
+================================================================
+
+| Kategori    | Skenario Pengujian                                          | Status  |
+|-------------|-------------------------------------------------------------|---------|
+| Functional  | Katalog Mata Kuliah Dapat Diakses Publik (Anon)             | PASSED  |
+| Security    | Proteksi RLS: Tabel Laporan Finansial (reports) Tertutup    | PASSED  |
+| Security    | Proteksi RLS: Eskalasi Peran (Privilege Escalation) Dicegah | PASSED  |
+| Security    | Proteksi RLS: Manipulasi Status Pembayaran Dicegah          | PASSED  |
+| Integration | Evaluasi Fungsi Hak Akses is_admin() Melalui RPC            | PASSED  |
+| Functional  | Kueri Tutor Terverifikasi (Status Approved)                 | PASSED  |
+
+================================================================
+Ringkasan: 6/6 pengujian berhasil (100% PASS).
+================================================================
+```
+
+---
+
+## 2. Matriks Pengujian Fungsional dan Keamanan
+
+| No | Kategori | Modul / Skenario Uji | Prosedur dan Input | Hasil yang Diharapkan | Status |
+|---|---|---|---|---|:---:|
+| 1 | Functional | Autentikasi Pengguna | Login via Google OAuth 2.0 / Email | Sesi terbit berupa JWT, data dipetakan ke `profiles` dengan role default `student` | PASSED |
+| 2 | Functional | Penjelajahan Katalog | Akses halaman daftar mata kuliah & jadwal | Hanya slot tutor berstatus `approved` yang tampil | PASSED |
+| 3 | Functional | Pembuatan Matchmaking Lobby | Mahasiswa memilih slot tutor ketersediaan | Kode unik `LOB-XXXXXX` terbuat, slot beralih status menjadi `held` | PASSED |
+| 4 | Functional | Bergabung ke Lobby | Mahasiswa lain memasukkan kode lobby unik | Kuota bertambah, ditolak otomatis jika sudah H-24 sebelum bimbingan dimulai | PASSED |
+| 5 | Functional | Pembayaran Bagi Rata | Mahasiswa mengeksekusi pembayaran bagiannya | Status payment menjadi `paid`, status lobby otomatis naik menjadi `paid` saat kuota terpenuhi | PASSED |
+| 6 | Security (RLS) | Pembatasan Modifikasi Profil | User A mencoba mengupdate baris `profiles` milik User B | Database menolak modifikasi karena `id != auth.uid()` | PASSED |
+| 7 | Security (RLS) | Akses Laporan Finansial | Pengguna anonim/siswa meminta data tabel `reports` | Database mengembalikan 0 baris data sesuai policy `is_admin()` | PASSED |
+| 8 | Security (RLS) | Pencegahan Eskalasi Peran | Siswa mencoba mengupdate kolom `role = 'admin'` | Ditolak oleh policy database, status peran tetap `student` | PASSED |
+| 9 | Security (RLS) | Pembatasan Upload Storage | Akses tulis ke bucket `avatars` tanpa token otentikasi | Ditolak oleh policy `storage.objects` untuk role non-authenticated | PASSED |
+| 10 | Integration | Terminasi Akun Berjenjang | Admin mengeksekusi RPC `admin_delete_user` | Seluruh data referensial di tabel anak hingga `auth.users` terhapus bersih dan atomik | PASSED |
+| 11 | Kriptografi | Enkripsi Data Sensitif (AES-256-GCM) | Payload data dikirim ke Edge Function `crypto-data` | Data terenkripsi dengan IV acak 96-bit dan tag integritas 128-bit | PASSED |
+
+---
+
+## 3. Kompilasi & Build Verification
+
+Untuk memvalidasi integritas sintaks dan pengetikan kode:
 ```bash
 npm run build
 ```
-
-Hasil build production akan tersimpan di direktori `dist/` dengan status exit code `0`.
-
----
-
-## 2. Matriks Pengujian Fitur Utama
-
-| No | Modul / Fitur | Skenario Uji | Hasil yang Diharapkan | Status |
-|----|---------------|--------------|-----------------------|:------:|
-| 1 | **Autentikasi** | Login via Google OAuth | Akun baru terdaftar di `profiles` dengan role default `student` | ✅ Pass |
-| 2 | **Katalog Matkul** | Menampilkan daftar mata kuliah & slot tutor aktif | Hanya slot tutor dengan status `approved` dan waktu mendatang yang tampil | ✅ Pass |
-| 3 | **Pendaftaran Tutor** | Pengguna mendaftar profil tutor (`upsertMyTutorProfile`) | Profil tersimpan dengan status `pending` hingga di-approve admin | ✅ Pass |
-| 4 | **Jadwal Tutor** | Tutor membuat slot baru (`createTutorAvailability`) | Slot berhasil dibuat dan berstatus `available` | ✅ Pass |
-| 5 | **Pembatalan Slot** | Tutor membatalkan slot (`cancelTutorAvailability`) | Status berubah ke `cancelled`, slot yang sudah `booked` tidak dapat dibatalkan | ✅ Pass |
-| 6 | **Pembuatan Lobby** | Siswa membuat lobby dari slot tersedia (`createMatchmakingLobby`) | Kode unik `LOB-XXXXXX` ter-generate, slot berubah status ke `held` | ✅ Pass |
-| 7 | **Join Lobby** | Siswa lain bergabung via kode unik (`joinMatchmakingLobby`) | Anggota bertambah, jika sudah H-24 atau penuh ditolak otomatis | ✅ Pass |
-| 8 | **Pembayaran** | Anggota membayar bagiannya (`payLobbyShare`) | Payment ter-record `paid`, jika seluruh anggota lunas status lobby menjadi `paid` dan slot `booked` | ✅ Pass |
-| 9 | **Keluar Lobby** | Siswa meninggalkan lobby (`leaveMatchmakingLobby`) | Status member menjadi `left`, creator berpindah ke member tertua jika creator keluar | ✅ Pass |
-| 10 | **Hapus Akun** | Admin menghapus user (`admin_delete_user`) | Seluruh relasi (payments, members, lobbies, slots, profile, auth.users) terhapus atomik | ✅ Pass |
-| 11 | **Upload Avatar** | Upload foto profil ke bucket `avatars` | Berhasil terupload dan URL publik tersimpan di `profiles.image_url` | ✅ Pass |
-
----
-
-## 3. Keamanan & Row Level Security (RLS)
-
-- Pengguna umum **tidak dapat** mengubah data profil atau role pengguna lain.
-- Siswa **hanya dapat** melihat pembayaran miliknya atau lobby yang diikutinya.
-- Operasi delete user **hanya dapat** dijalankan oleh role `admin` (diverifikasi pada tingkat PostgreSQL dengan fungsi `SECURITY DEFINER`).
-- File upload avatar **hanya diizinkan** bagi user yang terotentikasi.
+Hasil kompilasi produksi disimpan pada folder `dist/` dengan status exit code 0.

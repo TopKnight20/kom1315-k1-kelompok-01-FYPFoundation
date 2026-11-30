@@ -1,77 +1,86 @@
 # FYP Foundation — Platform Peer Tutoring Matchmaking
 
-Aplikasi web platform tutoring peer-to-peer berbasis perantara (matchmaking) dengan implementasi arsitektur keamanan informasi berbasis prinsip AAA (Authentication, Authorization, Accounting). Dibangun menggunakan React 18, TypeScript, Tailwind CSS, Vite, dan Supabase (PostgreSQL BaaS).
+Aplikasi web platform tutoring peer-to-peer berbasis perantara (matchmaking) dengan implementasi arsitektur keamanan informasi berbasis prinsip AAA (Authentication, Authorization, Accounting) dan modul kriptografi data sensitif. Dibangun menggunakan React 18, TypeScript, Tailwind CSS, Vite, dan Supabase (PostgreSQL BaaS).
 
-**Mata Kuliah:** Keamanan Informasi  
-**Semester:** Ganjil 2026/2027  
+**Mata Kuliah:** KOM1315 – Keamanan Informasi  
+**Semester:** Genap 2026/2027  
+**Dosen Pengampu:** Dr. Shelvie Nidya Neyman, S.Kom, M.Si  
+**Repositori GitHub:** https://github.com/TopKnight20/FYP-Security-Module  
+**Berkas Laporan Akhir:** [docs/](docs/)  
 
 ---
 
 ## Daftar Isi
 
 - [Deskripsi Projek](#deskripsi-projek)
-- [Implementasi Prinsip Keamanan AAA](#implementasi-prinsip-keamanan-aaa)
+- [Implementasi Prinsip Keamanan AAA dan Kriptografi](#implementasi-prinsip-keamanan-aaa-dan-kriptografi)
   - [1. Authentication (Autentikasi)](#1-authentication-autentikasi)
   - [2. Authorization (Otorisasi)](#2-authorization-otorisasi)
   - [3. Accounting (Akuntansi & Auditability)](#3-accounting-akuntansi--auditability)
+  - [4. Kriptografi & Key Management (Data at Rest & Data in Transit)](#4-kriptografi--key-management-data-at-rest--data-in-transit)
 - [Fitur Utama Sistem](#fitur-utama-sistem)
+- [Diagram Arsitektur Sistem](#diagram-arsitektur-sistem)
 - [Tech Stack](#tech-stack)
 - [Struktur Direktori Projek](#struktur-direktori-projek)
 - [Prasyarat Sistem](#prasyarat-sistem)
 - [Panduan Instalasi dan Menjalankan](#panduan-instalasi-dan-menjalankan)
 - [Konfigurasi Environment](#konfigurasi-environment)
 - [Kredensial dan Akun Demo](#kredensial-dan-akun-demo)
-- [Arsitektur dan Manajemen Basis Data](#arsitektur-dan-manajemen-basis-data)
-- [Pengujian Sistem](#pengujian-sistem)
+- [Panduan Pengujian Sistem](#panduan-pengujian-sistem)
+- [Panduan Live Demo](#panduan-live-demo)
 - [Deployment](#deployment)
-- [Anggota Kelompok](#anggota-kelompok)
+- [Anggota Kelompok dan Kontribusi](#anggota-kelompok-dan-kontribusi)
 - [Lisensi](#lisensi)
 
 ---
 
 ## Deskripsi Projek
 
-FYP Foundation adalah platform web matchmaking tutoring yang memfasilitasi mahasiswa dalam mencari jadwal belajar bersama tutor yang telah terverifikasi. Sistem ini memungkinkan pembagian biaya sesi bimbingan secara proporsional antar-peserta dalam satu lobby belajar.
+FYP Foundation adalah platform web matchmaking tutoring yang memfasilitasi mahasiswa dalam mencari jadwal bimbingan belajar bersama tutor sebaya yang terverifikasi. Sistem ini memungkinkan pembagian biaya sesi bimbingan secara proporsional antar-peserta dalam satu lobby belajar.
 
-Fokus utama dari modul teknis ini adalah penerapan kontrol keamanan informasi end-to-end yang menjamin kerahasiaan (*confidentiality*), integritas (*integrity*), dan ketersediaan (*availability*). Seluruh interaksi data dilindungi oleh mekanisme pembatasan akses berlapis pada sisi basis data relasional (*database-level security*).
+Fokus utama dari pengembangan sistem ini adalah pemenuhan spesifikasi teknis mata kuliah Keamanan Informasi melalui penerapan kontrol keamanan berlapis yang menjamin prinsip CIA (*Confidentiality, Integrity, Availability*) dan kerangka kerja AAA (*Authentication, Authorization, Accounting*). Seluruh manipulasi data sensitif diproteksi secara deterministik pada tingkat mesin basis data (*database-level security*).
 
 ---
 
-## Implementasi Prinsip Keamanan AAA
-
-Sistem ini dirancang secara khusus untuk memenuhi tiga pilar keamanan informasi:
+## Implementasi Prinsip Keamanan AAA dan Kriptografi
 
 ### 1. Authentication (Autentikasi)
-Autentikasi bertugas memastikan validitas identitas setiap entitas yang mengakses sistem.
+Autentikasi bertugas menjamin validitas identitas setiap pengguna yang mengakses sistem.
 
-* **OAuth 2.0 / OpenID Connect (OIDC)**: Integrasi identitas pihak ketiga melalui Google Sign-In yang ditangani oleh Supabase Auth. Mengurangi risiko kompromi kredensial akibat pencurian kata sandi lokal.
-* **Email & Password Authentication**: Autentikasi berbasis hashing aman (bcrypt/Argon2) yang dikelola pada skema `auth.users` dengan verifikasi alamat surel dan proteksi brute force.
-* **JSON Web Token (JWT)**: Setiap sesi login menerbitkan access token terenkripsi secara kriptografis yang dikirimkan melalui header `Authorization: Bearer <token>`. Masa berlaku token dibatasi dan disegarkan menggunakan mekanisme refresh token berkala.
-* **Profil Sinkron Otomatis**: Trigger tingkat basis data (`sync_profile_from_auth_user`) memetakan identitas unik `auth.users.id` ke dalam tabel publik `profiles` tanpa mengekspos data kredensial sensitif.
+* **OAuth 2.0 / OpenID Connect (Google Sign-In)**: Integrasi identitas pihak ketiga yang terkelola via Supabase Auth untuk meminimalkan risiko penyimpanan kata sandi plaintext pada server lokal.
+* **Email & Password Authentication**: Autentikasi dengan penyimpanan password ter-hash secara aman menggunakan algoritma bcrypt/Argon2 dengan cryptographic salt unik pada skema `auth.users`.
+* **JSON Web Token (JWT)**: Setiap sesi login menerbitkan access token bertanda tangan kriptografis (HMAC-SHA256 / RS256) dengan masa aktif terbatas serta refresh token untuk rotasi sesi berkala.
+* **Sinkronisasi Profil Database**: Trigger otomatis `sync_profile_from_auth_user` memetakan pengidentifikasi unik `auth.users.id` ke dalam tabel `public.profiles` tanpa membocorkan kredensial rahasia.
 
 ### 2. Authorization (Otorisasi)
-Otorisasi membatasi hak akses pengguna terhadap entitas data dan fungsi sistem berdasarkan peran (*Role-Based Access Control / RBAC*).
+Otorisasi membatasi hak akses entitas terhadap data dan aksi berdasarkan prinsip *Least Privilege* dan *Role-Based Access Control* (RBAC).
 
-* **Multi-Role Separation**: Sistem membagi pengguna ke dalam tiga peran terpisah: `student` (siswa), `tutor` (pengajar), dan `admin` (pengelola sistem).
-* **Row-Level Security (RLS) di Seluruh Tabel**: Otorisasi ditegakkan langsung di level mesin PostgreSQL, bukan sekadar logika antarmuka (*frontend bypass-proof*):
-  * **Tabel `profiles`**: Pengguna hanya diizinkan memperbarui data miliknya sendiri (`auth.uid() = id`). Admin memiliki akses kelola penuh melalui fungsi deterministik `public.is_admin()`.
-  * **Tabel `matchmaking_lobbies`**: Lobby privat hanya dapat diakses oleh pembuat (*creator*) dan anggota aktif. Pembaruan data lobby dibatasi untuk pembuat dan anggota aktif yang terdaftar.
-  * **Tabel `matchmaking_lobby_payments`**: Mahasiswa hanya dapat melihat transaksi pembayaran miliknya sendiri atau transaksi di dalam lobby yang diikutinya. Siswa dilarang mengedit atau melihat catatan pembayaran pengguna di luar ruang lingkupnya.
-  * **Tabel `tutor_profiles` & `tutor_availability_slots`**: Tutor hanya dapat memanipulasi slot ketersediaan miliknya sendiri. Slot yang telah berstatus `booked` dikunci dari pembatalan sepihak.
-  * **Storage Bucket `avatars`**: File upload foto profil diproteksi policy RLS pada tabel `storage.objects` sehingga hanya pengguna terotentikasi yang dapat menulis atau memperbarui avatar miliknya.
-* **Fungsi Atomic Berhak Istimewa (SECURITY DEFINER)**: Operasi multi-tabel krusial dieksekusi melalui stored procedure terisolasi:
-  * `create_matchmaking_lobby`: Memvalidasi ketersediaan slot sebelum mengunci status menjadi `held`.
-  * `join_matchmaking_lobby`: Memvalidasi batas kapasitas peserta, status lobby, dan batas waktu 24 jam sebelum kelas dimulai.
-  * `pay_lobby_share_fixed`: Mengamankan transaksi pembayaran antar-anggota dan menaikkan status lobby ke `paid` serta slot ke `booked` secara atomik saat seluruh kuota terpenuhi.
-  * `admin_delete_user`: Memverifikasi peran admin sebelum menghapus rekursif relasi data pengguna pada tabel-tabel anak guna menjaga integritas referensial.
+* **Multi-Role Separation**: Pengguna diklasifikasikan ke dalam tiga peran: `student` (siswa), `tutor` (pengajar), dan `admin` (administrator).
+* **Row-Level Security (RLS) di Seluruh Tabel**: Otorisasi ditegakkan langsung oleh PostgreSQL engine sehingga tidak dapat ditembus meskipun kode frontend dimanipulasi:
+  * **Tabel `profiles`**: Pengguna hanya dapat memperbarui data miliknya sendiri (`auth.uid() = id`). Admin memiliki akses kelola penuh melalui fungsi `public.is_admin()`.
+  * **Tabel `matchmaking_lobbies`**: Lobby privat hanya dapat diakses oleh pembuat (*creator*) dan anggota aktif. Pembaruan data dibatasi untuk pihak berkepentingan.
+  * **Tabel `matchmaking_lobby_payments`**: Mahasiswa hanya diizinkan melihat transaksi pembayaran miliknya sendiri atau di dalam lobby yang diikutinya.
+  * **Tabel `tutor_profiles` & `tutor_availability_slots`**: Tutor hanya dapat mengelola slot miliknya sendiri. Slot berstatus `booked` dikunci dari pembatalan sepihak.
+  * **Storage Bucket `avatars`**: Berkas foto profil diproteksi policy pada `storage.objects` hanya untuk pengguna terotentikasi.
+* **Stored Procedure Berhak Istimewa (SECURITY DEFINER)**: Operasi multi-tabel krusial dijalankan via fungsi terisolasi:
+  * `create_matchmaking_lobby`: Memvalidasi ketersediaan slot sebelum mengubah status menjadi `held`.
+  * `join_matchmaking_lobby`: Memvalidasi batas kapasitas peserta, status lobby, dan batas waktu 24 jam sebelum bimbingan dimulai.
+  * `pay_lobby_share_fixed`: Mengamankan transaksi pembayaran bagi rata dan menaikkan status lobby ke `paid` serta slot ke `booked` saat kuota terpenuhi.
+  * `admin_delete_user`: Memverifikasi peran admin sebelum menghapus rekursif relasi data pengguna hingga ke `auth.users`.
 
 ### 3. Accounting (Akuntansi & Auditability)
-Akuntansi menjamin bahwa setiap peristiwa penting, transaksi, dan perubahan status tercatat secara akurat untuk keperluan pelacakan, audit, dan pelaporan keuangan.
+Akuntansi menjamin bahwa setiap transaksi, aktivitas, dan perubahan status tercatat secara akurat untuk kebutuhan pelacakan dan audit.
 
-* **Audit Trail dan Timestamp Otomatis**: Setiap tabel inti (`profiles`, `matchmaking_lobbies`, `matchmaking_lobby_members`, `matchmaking_lobby_payments`, `tutor_availability_slots`) dilengkapi kolom `created_at` dan `updated_at` yang dipertahankan oleh trigger otomatis `set_updated_at()`.
-* **Pencatatan Riwayat Keanggotaan**: Tabel `matchmaking_lobby_members` mencatat kapan siswa bergabung (`joined_at`) dan kapan siswa meninggalkan sesi (`left_at`), memungkinkan rekonstruksi riwayat partisipasi kelas secara historis.
-* **Ledger Pembayaran dan Refund**: Tabel `matchmaking_lobby_payments` mencatat status siklus pembayaran (`pending`, `paid`, `refund_pending`, `refunded`, `failed`) lengkap dengan waktu pelunasan (`paid_at`) dan nomor faktur (`invoice_code`).
-* **Laporan Finansial dan Dashboard Admin**: Fungsi `get_payment_report()` dan `calculate_tutor_net_income()` menyediakan kalkulasi matematis pemasukan bruto, bagi hasil platform (platform fee 20%), dan pendapatan bersih tutor (80%) secara konsisten untuk bahan audit berkala.
+* **Audit Trail dan Timestamp Otomatis**: Setiap tabel utama (`profiles`, `matchmaking_lobbies`, `matchmaking_lobby_members`, `matchmaking_lobby_payments`, `tutor_availability_slots`) memiliki kolom `created_at` dan `updated_at` yang dikelola otomatis oleh trigger `set_updated_at()`.
+* **Pencatatan Riwayat Keanggotaan**: Tabel `matchmaking_lobby_members` mencatat waktu siswa bergabung (`joined_at`) dan waktu keluar/dikeluarkan (`left_at`) untuk merekonstruksi riwayat kehadiran kelas.
+* **Ledger Pembayaran dan Refund**: Tabel `matchmaking_lobby_payments` mencatat status siklus pembayaran (`pending`, `paid`, `refund_pending`, `refunded`, `failed`) lengkap dengan waktu pelunasan (`paid_at`) dan kode invoice (`invoice_code`).
+* **Laporan Finansial dan Dashboard Admin**: Fungsi `get_payment_report()` dan `calculate_tutor_net_income()` menyediakan kalkulasi matematis pemasukan kotor, biaya platform (20%), dan bagi hasil bersih tutor (80%) secara konsisten untuk bahan audit.
+
+### 4. Kriptografi & Key Management (Data at Rest & Data in Transit)
+* **Data in Transit**: Seluruh komunikasi antara klien web, Supabase API, dan provider OAuth diamankan melalui protokol **HTTPS/TLS 1.3** dengan sertifikat SSL terenkripsi, mencegah serangan *Man-in-the-Middle* (MitM) dan *packet sniffing*.
+* **Data at Rest**: Basis data PostgreSQL pada Supabase dienkripsi pada level media penyimpanan fisik (*disk encryption* AES-256).
+* **Modul Edge Function Kriptografi (`crypto-data`)**: Modul fungsi serverless yang mengimplementasikan algoritma enkripsi simetris **AES-256-GCM** (Galois/Counter Mode) dengan initialization vector (IV) acak 96-bit dan authentication tag 128-bit untuk menjamin kerahasiaan sekaligus integritas data sensitif.
+* **Key Management**: Kunci enkripsi (`CRYPTO_KEY`) disimpan pada environment variable terisolasi di sisi server Supabase Vault / Edge Functions Secret, tidak pernah di-hardcode ke dalam kode sumber repositori. Kunci frontend dibatasi hanya pada *Publishable Key* dengan hak akses terkontrol RLS.
 
 ---
 
@@ -79,9 +88,42 @@ Akuntansi menjamin bahwa setiap peristiwa penting, transaksi, dan perubahan stat
 
 | Peran | Ruang Lingkup Fungsional |
 |---|---|
-| **Siswa (Student)** | Mengakses katalog mata kuliah terdaftar; melihat jadwal tutor; membuat matchmaking lobby; bergabung dengan lobby via kode unik; melakukan pembayaran bagi rata; memantau riwayat booking. |
-| **Tutor** | Mendaftarkan profil pengajar; mengelola slot jadwal ketersediaan mandiri (reguler/berulang); melihat daftar peserta di dalam lobby; menganalisis grafik pembagian pendapatan bersih. |
-| **Administrator** | Manajemen pengguna menyeluruh (aktivasi, perubahan peran, terminasi akun); verifikasi dan persetujuan akun tutor; pemantauan aktifitas lobby secara langsung; rekapitulasi audit laporan keuangan. |
+| **Siswa (Student)** | Menjelajahi katalog mata kuliah; memeriksa slot ketersediaan tutor; membuat matchmaking lobby; bergabung via kode unik; simulasi pembayaran bagi rata; pemantauan riwayat booking. |
+| **Tutor** | Mendaftarkan profil pengajar; mengelola slot jadwal bimbingan mandiri; memantau daftar anggota peserta; memeriksa grafik rekapitulasi bagi hasil pendapatan. |
+| **Administrator** | Manajemen pengguna (aktivasi, perubahan peran, terminasi akun atomik); persetujuan status tutor; pemantauan aktifitas lobby secara langsung; rekapitulasi audit laporan keuangan. |
+
+---
+
+## Diagram Arsitektur Sistem
+
+```text
+                     +---------------------------------------+
+                     |          Klien Web (Browser)          |
+                     |       React 18 + Vite + Tailwind      |
+                     +-------------------+-------------------+
+                                         |
+                       HTTPS / TLS 1.3   |   JWT Bearer Token
+                                         v
+                     +---------------------------------------+
+                     |       Supabase Gateway / API          |
+                     +---------+-------------------+---------+
+                               |                   |
+            PostgREST (RLS)    |                   |   Edge Functions
+                               v                   v
+                     +-------------------+   +---------------+
+                     |  PostgreSQL 15+   |   |  crypto-data  |
+                     |  - RLS Policies   |   |  AES-256-GCM  |
+                     |  - SEC DEFINER    |   |  Key: Secrets |
+                     |  - Audit Triggers |   +---------------+
+                     +---------+---------+
+                               |
+              1:1 Auth Mapping |
+                               v
+                     +-------------------+
+                     |    auth.users     |
+                     | (Bcrypt / OAuth)  |
+                     +-------------------+
+```
 
 ---
 
@@ -93,6 +135,7 @@ Akuntansi menjamin bahwa setiap peristiwa penting, transaksi, dan perubahan stat
 | **Desain Antarmuka** | Tailwind CSS 4, Lucide Icons, Tw-Animate-CSS |
 | **Visualisasi Data & Grafik** | Chart.js, React-Chartjs-2, Plotly.js |
 | **Backend as a Service (BaaS)** | Supabase (PostgreSQL 15+, Supabase Auth, Storage Engine) |
+| **Modul Kriptografi** | Deno SubtleCrypto (AES-256-GCM, Bcrypt) |
 | **Mekanisme Realtime** | Supabase Realtime Channels (Websocket PostgreSQL CDC) |
 | **Platform Hosting** | Vercel (Frontend Client) |
 
@@ -135,15 +178,17 @@ FYP-Security-Module/
 │   ├── triggers.sql              # Definisi trigger otomatisasi basis data
 │   └── seed.sql                  # Data master awal mata kuliah
 │
-├── tests/                        # Dokumentasi dan skenario pengujian
-│   └── README.md                 # Matriks pengujian fungsional dan validasi kontrol keamanan
+├── tests/                        # Skrip dan dokumentasi pengujian
+│   ├── security-audit.ts         # Skrip otomasi pengujian kontrol fungsional & RLS
+│   └── README.md                 # Matriks pengujian fungsional dan keamanan
 │
 ├── docs/                         # Tempat penyimpanan berkas laporan resmi
-│   └── README.md                 # Petunjuk penyerahan laporan projek akhir (PDF)
+│   ├── README.md                 # Petunjuk penyerahan laporan projek akhir
+│   └── 2026 - Ketentuan Presentasi Akhir PBL.pdf # Panduan resmi mata kuliah
 │
 ├── supabase/                     # Riwayat migrasi dan fungsi Edge Supabase
 │   ├── current-database.sql
-│   ├── functions/                # Edge Functions (Crypto Data)
+│   ├── functions/                # Edge Functions (Crypto Data AES-256-GCM)
 │   └── migrations/
 │
 ├── .env.example                  # Template variabel lingkungan tanpa kredensial rahasia
@@ -237,44 +282,51 @@ Untuk memvalidasi kontrol hak akses (RBAC), akun-akun uji berikut tersedia pada 
 
 ---
 
-## Arsitektur dan Manajemen Basis Data
+## Panduan Pengujian Sistem
 
-### Diagram Relasional Entitas Inti
-```text
-[auth.users] (Supabase Auth)
-     │ 1:1
-[public.profiles] ─────────────┬───────────── [public.admin_profiles]
-     │                         ├───────────── [public.student_profiles]
-     │                         └───────────── [public.tutor_profiles]
-     │                                               │
-     │                                               ▼
-     │                                  [tutor_availability_slots]
-     │                                               │
-     ▼                                               ▼
-[matchmaking_lobbies] ◄──────────────────────────────┘
-     │
-     ├──────────► [matchmaking_lobby_members]
-     └──────────► [matchmaking_lobby_payments]
+Pengujian fungsionalitas dan ketahanan kontrol keamanan informasi dapat dijalankan secara otomatis dengan skrip uji:
+
+```bash
+npm test
+```
+atau:
+```bash
+npx tsx tests/security-audit.ts
 ```
 
-### Prosedur Inisialisasi Basis Data Baru
-Apabila mengonfigurasi instance Supabase kosong, jalankan skrip pada direktori `db/` dengan urutan berikut melalui SQL Editor:
-1. `db/schema.sql` (Inisialisasi tabel, enum, dan relasi integritas referensial)
-2. `db/functions.sql` (Kompilasi stored procedures berhak `SECURITY DEFINER`)
-3. `db/triggers.sql` (Aktivasi otomasi sinkronisasi baris data)
-4. `db/policies.sql` (Pemberlakuan pembatasan akses Row Level Security)
-5. `db/seed.sql` (Pengisian data master mata kuliah)
+Skrip ini akan memverifikasi 6 skenario kritis:
+1. Akses pembacaan data katalog publik oleh pengguna anonim.
+2. Penolakan akses pembacaan tabel laporan finansial oleh pengguna anonim (RLS).
+3. Pencegahan modifikasi peran / eskalasi hak istimewa pengguna secara ilegal.
+4. Pencegahan manipulasi status transaksi pembayaran oleh pihak tak berwenang.
+5. Evaluasi hak akses fungsi `is_admin()` via Stored Procedure RPC.
+6. Verifikasi filter tutor berstatus `approved` untuk publik.
+
+Detail matriks kasus uji dapat ditinjau pada berkas [tests/README.md](tests/README.md).
 
 ---
 
-## Pengujian Sistem
+## Panduan Live Demo
 
-Pengujian dilakukan untuk memverifikasi fungsionalitas dan ketahanan mekanisme keamanan sistem:
-* **Validasi Tipe Data**: Pemeriksaan ketat melalui compiler TypeScript tanpa pelanggaran deklarasi (`npm run build`).
-* **Verifikasi Penegakan Kebijakan RLS**: Simulasi query langsung dari klien anonim maupun pengguna dengan peran berbeda membuktikan bahwa data terisolasi sesuai hak akses.
-* **Pengujian Penghapusan Rekursif**: Eksekusi prosedur `admin_delete_user` memvalidasi penghapusan bersih data anak tanpa meninggalkan rekaman yatim (*orphaned records*).
+Sesuai ketentuan presentasi akhir (alokasi waktu demo 10 menit), aspek-aspek berikut telah disiapkan:
 
-Detail matriks kasus uji dapat ditinjau pada berkas [tests/README.md](tests/README.md).
+1. **Authentication**:
+   - Tunjukkan proses registrasi dan login di antarmuka web.
+   - Tunjukkan isi tabel `auth.users` di Supabase Dashboard untuk membuktikan bahwa password tersimpan dalam bentuk hash kriptografis (bcrypt), bukan plaintext.
+2. **Authorization (RBAC)**:
+   - Login sebagai Siswa: Tunjukkan tampilan katalog dan pembuatan lobby, serta ketidaktersediaan menu Admin Dashboard.
+   - Login sebagai Tutor: Tunjukkan menu pembuatan slot jadwal dan dashboard pendapatan.
+   - Login sebagai Admin: Tunjukkan menu kelola pengguna, approval tutor, dan rekapitulasi audit laporan keuangan.
+   - Tunjukkan penegakan RLS pada tabel `profiles` dan `matchmaking_lobby_payments`.
+3. **Accounting**:
+   - Tunjukkan pencatatan otomatis `created_at` dan `updated_at` di database.
+   - Tunjukkan perubahan status pembayaran dari `pending` ke `paid` di tabel `matchmaking_lobby_payments` serta pergeseran status lobby ke `paid`.
+   - Tunjukkan menu Reports di Admin Dashboard untuk rekapitulasi keuangan.
+4. **Data at Rest & Data in Transit**:
+   - Tunjukkan protokol **HTTPS/TLS** aktif pada peramban web saat mengakses sistem.
+   - Tunjukkan modul enkripsi AES-256-GCM pada folder `supabase/functions/crypto-data/`.
+5. **Key Management**:
+   - Tunjukkan berkas `.env.example` dan `.gitignore` untuk membuktikan bahwa private key dan kredensial rahasia tidak pernah di-hardcode ke repositori publik.
 
 ---
 
@@ -286,7 +338,7 @@ Projek ini dikonfigurasi untuk deployment ke layanan komputasi awan Vercel:
 
 ---
 
-## Anggota Kelompok
+## Anggota Kelompok dan Kontribusi
 
 | No | Nama Lengkap | NIM | Peran dan Kontribusi Projek |
 |---|---|---|---|
@@ -300,4 +352,4 @@ Projek ini dikonfigurasi untuk deployment ke layanan komputasi awan Vercel:
 
 ## Lisensi
 
-Projek perangkat lunak ini dikembangkan secara khusus untuk pemenuhan tugas akademik mata kuliah Keamanan Informasi. Seluruh hak cipta mengacu pada ketentuan akademik yang berlaku.
+Projek perangkat lunak ini dikembangkan secara khusus untuk pemenuhan tugas akademik mata kuliah KOM1315 - Keamanan Informasi. Seluruh hak cipta mengacu pada ketentuan akademik Institut Pertanian Bogor.
