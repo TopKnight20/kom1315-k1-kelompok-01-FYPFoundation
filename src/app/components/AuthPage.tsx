@@ -27,7 +27,33 @@ export function AuthPage() {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
+  const passwordRules = [
+  {
+    label: 'Minimal 8 karakter',
+    valid: password.length >= 8
+  },
+  {
+    label: 'Minimal 1 huruf kapital',
+    valid: /[A-Z]/.test(password)
+  },
+  {
+    label: 'Minimal 1 huruf kecil',
+    valid: /[a-z]/.test(password)
+  },
+  {
+    label: 'Minimal 1 angka',
+    valid: /[0-9]/.test(password)
+  },
+  {
+    label: 'Minimal 1 karakter spesial',
+    valid: /[^A-Za-z0-9\s]/.test(password)
+  }
+];
+  const passwordScore = passwordRules.filter(
+  (rule) => rule.valid
+).length;
+  const isStrongPassword = passwordScore === passwordRules.length;
+  
   useEffect(() => {
     clearAuthError();
     setMessage(null);
@@ -43,6 +69,10 @@ export function AuthPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (mode === 'signup' && !isStrongPassword) {
+      setMessage('Password belum memenuhi persyaratan keamanan.');
+      return;
+    }
     if (mode === 'signup' && password !== confirmPassword) {
       setMessage('Password dan konfirmasi password harus sama.');
       return;
@@ -161,7 +191,7 @@ export function AuthPage() {
                   onChange={(event) => setPassword(event.target.value)}
                   className="h-11 w-full rounded-lg border border-border pl-11 pr-11 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                   placeholder="Password"
-                  minLength={6}
+                  minLength={mode === 'signup' ? 8 : 6}
                   required
                 />
                 <button
@@ -175,6 +205,59 @@ export function AuthPage() {
                 </button>
               </label>
 
+              {/* Password Strength Indicator */}
+              {mode === 'signup' && password.length > 0 && (
+                <div className="space-y-2">
+
+                  <div className="flex gap-1">
+                    {passwordRules.map((rule, index) => (
+                      <div
+                        key={rule.label}
+                        className={`h-1.5 flex-1 rounded-full transition-all ${
+                          index < passwordScore
+                            ? passwordScore === 5
+                              ? 'bg-green-500'
+                              : passwordScore >= 3
+                                ? 'bg-yellow-500'
+                                : 'bg-red-500'
+                            : 'bg-gray-200'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <p className={`text-xs font-semibold ${
+                    passwordScore === 5
+                      ? 'text-green-600'
+                      : passwordScore >= 3
+                        ? 'text-yellow-600'
+                        : 'text-red-600'
+                  }`}>
+                    Password Strength: {
+                      passwordScore === 5
+                        ? 'Strong'
+                        : passwordScore >= 3
+                          ? 'Medium'
+                          : 'Weak'
+                    }
+                  </p>
+
+                  {passwordRules.map((rule) => (
+                    <p
+                      key={rule.label}
+                      className={`text-xs ${
+                        rule.valid
+                          ? 'text-green-600'
+                          : 'text-gray-400'
+                      }`}
+                    >
+                      {rule.valid ? '✓' : '○'} {rule.label}
+                    </p>
+                  ))}
+
+                </div>
+              )}
+
               {mode === 'signup' && (
                 <label className="relative block">
                   <span className="sr-only">Konfirmasi Password</span>
@@ -185,7 +268,7 @@ export function AuthPage() {
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     className="h-11 w-full rounded-lg border border-border pl-11 pr-11 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                     placeholder="Konfirmasi password"
-                    minLength={6}
+                    minLength={8}
                     required
                   />
                   <button
