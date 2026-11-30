@@ -39,7 +39,7 @@ DROP POLICY IF EXISTS "Admins can manage admin profiles" ON public.admin_profile
 CREATE POLICY "Admins can manage admin profiles" ON public.admin_profiles
   FOR ALL TO authenticated
   USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+  WITH CHECK (public.is_admin()); 
 
 -- ===================
 -- 3. STUDENT PROFILES
@@ -270,3 +270,10 @@ DROP POLICY IF EXISTS "Auth Delete for avatars" ON storage.objects;
 CREATE POLICY "Auth Delete for avatars" ON storage.objects
   FOR DELETE TO authenticated
   USING (bucket_id = 'avatars');
+
+-- ===================
+-- 13. VIEW: tutor_profiles_with_profiles
+-- ===================
+-- View harus mengikuti RLS tabel asal (security invoker), bukan hak pemilik view
+-- yang melewati RLS (security definer).
+ALTER VIEW public.tutor_profiles_with_profiles SET (security_invoker = true);
