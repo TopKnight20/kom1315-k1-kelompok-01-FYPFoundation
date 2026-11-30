@@ -6,7 +6,7 @@ Aplikasi web platform tutoring peer-to-peer berbasis perantara (matchmaking) den
 **Semester:** Genap 2026/2027  
 **Dosen Pengampu:** Dr. Shelvie Nidya Neyman, S.Kom, M.Si  
 **Repositori GitHub:** https://github.com/TopKnight20/FYP-Security-Module  
-**Berkas Laporan Akhir:** [docs/kom1315-k1-kelompok-01-FYPFoundation](docs/kom1315-k1-kelompok-01-FYPFoundation)  
+**Berkas Laporan Akhir:** [docs/Laporan Akhir Keamanan Informasi_K1_Kelompok 1](<docs/Laporan Akhir Keamanan Informasi_K1_Kelompok 1.pdf>)  
 
 ---
 
