@@ -45,7 +45,7 @@ Sistem ini dirancang secara khusus untuk memenuhi tiga pilar keamanan informasi:
 Autentikasi bertugas memastikan validitas identitas setiap entitas yang mengakses sistem.
 
 * **OAuth 2.0 / OpenID Connect (OIDC)**: Integrasi identitas pihak ketiga melalui Google Sign-In yang ditangani oleh Supabase Auth. Mengurangi risiko kompromi kredensial akibat pencurian kata sandi lokal.
-* **Email & Password Authentication**: Autentikasi berbasis hashing aman (bcrypt/Argon2) yang dikelola pada skema `auth.users` dengan verifikasi alamat surel dan rate-limiting proteksi brute force.
+* **Email & Password Authentication**: Autentikasi berbasis hashing aman (bcrypt/Argon2) yang dikelola pada skema `auth.users` dengan verifikasi alamat surel dan proteksi brute force.
 * **JSON Web Token (JWT)**: Setiap sesi login menerbitkan access token terenkripsi secara kriptografis yang dikirimkan melalui header `Authorization: Bearer <token>`. Masa berlaku token dibatasi dan disegarkan menggunakan mekanisme refresh token berkala.
 * **Profil Sinkron Otomatis**: Trigger tingkat basis data (`sync_profile_from_auth_user`) memetakan identitas unik `auth.users.id` ke dalam tabel publik `profiles` tanpa mengekspos data kredensial sensitif.
 
@@ -58,7 +58,7 @@ Otorisasi membatasi hak akses pengguna terhadap entitas data dan fungsi sistem b
   * **Tabel `matchmaking_lobbies`**: Lobby privat hanya dapat diakses oleh pembuat (*creator*) dan anggota aktif. Pembaruan data lobby dibatasi untuk pembuat dan anggota aktif yang terdaftar.
   * **Tabel `matchmaking_lobby_payments`**: Mahasiswa hanya dapat melihat transaksi pembayaran miliknya sendiri atau transaksi di dalam lobby yang diikutinya. Siswa dilarang mengedit atau melihat catatan pembayaran pengguna di luar ruang lingkupnya.
   * **Tabel `tutor_profiles` & `tutor_availability_slots`**: Tutor hanya dapat memanipulasi slot ketersediaan miliknya sendiri. Slot yang telah berstatus `booked` dikunci dari pembatalan sepihak.
-  * **Storage Bucket `avatars`**: File upload foto profil diproteksi policy RLS pada tabel `storage.objects` sehingga hanya pengguna terotentikasi yang dapat menulis atau memperbarui avatar.
+  * **Storage Bucket `avatars`**: File upload foto profil diproteksi policy RLS pada tabel `storage.objects` sehingga hanya pengguna terotentikasi yang dapat menulis atau memperbarui avatar miliknya.
 * **Fungsi Atomic Berhak Istimewa (SECURITY DEFINER)**: Operasi multi-tabel krusial dieksekusi melalui stored procedure terisolasi:
   * `create_matchmaking_lobby`: Memvalidasi ketersediaan slot sebelum mengunci status menjadi `held`.
   * `join_matchmaking_lobby`: Memvalidasi batas kapasitas peserta, status lobby, dan batas waktu 24 jam sebelum kelas dimulai.
@@ -69,7 +69,7 @@ Otorisasi membatasi hak akses pengguna terhadap entitas data dan fungsi sistem b
 Akuntansi menjamin bahwa setiap peristiwa penting, transaksi, dan perubahan status tercatat secara akurat untuk keperluan pelacakan, audit, dan pelaporan keuangan.
 
 * **Audit Trail dan Timestamp Otomatis**: Setiap tabel inti (`profiles`, `matchmaking_lobbies`, `matchmaking_lobby_members`, `matchmaking_lobby_payments`, `tutor_availability_slots`) dilengkapi kolom `created_at` dan `updated_at` yang dipertahankan oleh trigger otomatis `set_updated_at()`.
-* **Pencatatan Riwayat Keanggotaan**: Tabel `matchmaking_lobby_members` mencatat kapan siswa bergabung (`joined_at`) dan kapan siswa meninggalkan sesi (`left_at`), memungkinkan rekonstruksi riwayat partisipasi kelas.
+* **Pencatatan Riwayat Keanggotaan**: Tabel `matchmaking_lobby_members` mencatat kapan siswa bergabung (`joined_at`) dan kapan siswa meninggalkan sesi (`left_at`), memungkinkan rekonstruksi riwayat partisipasi kelas secara historis.
 * **Ledger Pembayaran dan Refund**: Tabel `matchmaking_lobby_payments` mencatat status siklus pembayaran (`pending`, `paid`, `refund_pending`, `refunded`, `failed`) lengkap dengan waktu pelunasan (`paid_at`) dan nomor faktur (`invoice_code`).
 * **Laporan Finansial dan Dashboard Admin**: Fungsi `get_payment_report()` dan `calculate_tutor_net_income()` menyediakan kalkulasi matematis pemasukan bruto, bagi hasil platform (platform fee 20%), dan pendapatan bersih tutor (80%) secara konsisten untuk bahan audit berkala.
 
@@ -79,7 +79,7 @@ Akuntansi menjamin bahwa setiap peristiwa penting, transaksi, dan perubahan stat
 
 | Peran | Ruang Lingkup Fungsional |
 |---|---|
-| **Siswa (Student)** | Mengakses katalog mata kuliah terdaftar; melihat jadwal tutor; membuat matchmaking lobby; bergabung dengan lobby via kode unik; melakukan simulasi pembayaran bagi rata; memantau riwayat booking. |
+| **Siswa (Student)** | Mengakses katalog mata kuliah terdaftar; melihat jadwal tutor; membuat matchmaking lobby; bergabung dengan lobby via kode unik; melakukan pembayaran bagi rata; memantau riwayat booking. |
 | **Tutor** | Mendaftarkan profil pengajar; mengelola slot jadwal ketersediaan mandiri (reguler/berulang); melihat daftar peserta di dalam lobby; menganalisis grafik pembagian pendapatan bersih. |
 | **Administrator** | Manajemen pengguna menyeluruh (aktivasi, perubahan peran, terminasi akun); verifikasi dan persetujuan akun tutor; pemantauan aktifitas lobby secara langsung; rekapitulasi audit laporan keuangan. |
 
@@ -141,8 +141,9 @@ FYP-Security-Module/
 ├── docs/                         # Tempat penyimpanan berkas laporan resmi
 │   └── README.md                 # Petunjuk penyerahan laporan projek akhir (PDF)
 │
-├── supabase/                     # Riwayat migrasi lokal Supabase
+├── supabase/                     # Riwayat migrasi dan fungsi Edge Supabase
 │   ├── current-database.sql
+│   ├── functions/                # Edge Functions (Crypto Data)
 │   └── migrations/
 │
 ├── .env.example                  # Template variabel lingkungan tanpa kredensial rahasia
@@ -222,16 +223,16 @@ Untuk memvalidasi kontrol hak akses (RBAC), akun-akun uji berikut tersedia pada 
 * **Hak Akses:** Membuka modul Admin Dashboard, audit pelaporan keuangan, persetujuan status tutor, dan penghapusan data master pengguna.
 
 ### 2. Akun Tutor (Pengajar)
-* **Email Tutor 1:** `tutor1@gmail.com` (Mata Kuliah: Pemrograman Web — Status: Approved)
-* **Email Tutor 2:** `tutor2@gmail.com` (Mata Kuliah: Struktur Data dan Algoritma — Status: Approved)
-* **Email Tutor 3:** `tutor3@gmail.com` (Mata Kuliah: Basis Data — Status: Approved)
+* **Email Tutor 1:** `tutor1@gmail.com` (Mata Kuliah: Pemrograman)
+* **Email Tutor 2:** `tutor2@gmail.com` (Mata Kuliah: Biologi Umum)
+* **Email Tutor 3:** `tutor3@gmail.com` (Mata Kuliah: Fisika Dasar)
+* **Catatan:** Seluruh akun tutor dapat memperbarui mata kuliah bimbingan melalui menu profil.
 * **Hak Akses:** Manajemen slot ketersediaan waktu mengajar, pemantauan peserta lobby aktif, monitoring bagi hasil pendapatan.
 
 ### 3. Akun Siswa (Student)
-* **Email Siswa 1:** `topknight20@gmail.com`
-* **Email Siswa 2:** `kjuliuscalvin@gmail.com`
-* **Email Siswa 3:** `raihan20fikri@apps.ipb.ac.id`
-* **Email Siswa 4:** `deswita.dndr@gmail.com`
+* **Email Siswa 1:** `siswa1@gmail.com`
+* **Email Siswa 2:** `siswa2@gmail.com`
+* **Email Siswa 3:** `siswa3@gmail.com`
 * **Hak Akses:** Katalog mata kuliah, inisiasi pembentukan lobby baru, bergabung ke lobby, dan eksekusi pembayaran.
 
 ---
@@ -289,11 +290,11 @@ Projek ini dikonfigurasi untuk deployment ke layanan komputasi awan Vercel:
 
 | No | Nama Lengkap | NIM | Peran dan Kontribusi Projek |
 |---|---|---|---|
-| 1 | [Nama Lengkap Anggota 1] | [NIM Anggota 1] | [Kontribusi Anggota 1] |
-| 2 | [Nama Lengkap Anggota 2] | [NIM Anggota 2] | [Kontribusi Anggota 2] |
-| 3 | [Nama Lengkap Anggota 3] | [NIM Anggota 3] | [Kontribusi Anggota 3] |
-| 4 | [Nama Lengkap Anggota 4] | [NIM Anggota 4] | [Kontribusi Anggota 4] |
-| 5 | [Nama Lengkap Anggota 5] | [NIM Anggota 5] | [Kontribusi Anggota 5] |
+| 1 | Aaliyah Nofarizki | M0403241011 | Bertanggung jawab pada bagian Accounting |
+| 2 | Raihan Fikri Ramadhan | M0403241036 | Bertanggung jawab pada bagian pengujian, analisis kerja dan repository |
+| 3 | Melandri Rasya Arindhi | M0403241084 | Bertanggung jawab pada bagian kriptografi dan key management |
+| 4 | Muhammad Irfan Daniswara | M0403241091 | Bertanggung jawab pada bagian Authentication |
+| 5 | Nailah Adianti Hermawan | M0403241164 | Bertanggung jawab pada bagian Authorization |
 
 ---
 
