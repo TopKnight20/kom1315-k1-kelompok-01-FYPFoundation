@@ -3,13 +3,21 @@ dist/
 .DS_Store
 Thumbs.db
 .vite/
+
+# Environment files - NEVER commit secrets
 .env
 .env.local
 .env.*.local
+
+# Logs
 vite-dev*.log
-AI_MANAGEMENT.md
-AUDIT_REPORT.md
-AI_AGENT_INTEGRATION_SPEC.md
-docs/
-Laporan Akhir Projek RPL Kelompok 9.md
-Laporan Akhir Projek RPL Kelompok 9.pdf
+vite-matchmaking.log
+*.log
+
+# Editor & IDE settings
+.idea/
+.vscode/
+
+# Build and temporary files
+dist-ssr/
+*.local
